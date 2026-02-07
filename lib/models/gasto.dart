@@ -1,11 +1,29 @@
+import 'package:hive/hive.dart';
+
+part 'gasto.g.dart';
+
 /// Modelo para representar los gastos (personales o del negocio)
-class Gasto {
+@HiveType(typeId: 0)
+class Gasto extends HiveObject {
+  @HiveField(0)
   final String id;
+
+  @HiveField(1)
   final double monto;
+
+  @HiveField(2)
   final DateTime fecha;
+
+  @HiveField(3)
   final String descripcion;
+
+  @HiveField(4)
   final CategoriaGasto categoria;
+
+  @HiveField(5)
   final bool pagado;
+
+  @HiveField(6)
   final DateTime? fechaVencimiento;
 
   Gasto({
@@ -86,14 +104,32 @@ class Gasto {
 }
 
 /// Categorías de gastos
+@HiveType(typeId: 1)
 enum CategoriaGasto {
+  @HiveField(0)
   agua, // Servicio de agua
+
+  @HiveField(1)
   luz, // Servicio de luz
+
+  @HiveField(2)
   internet, // Servicio de internet
+
+  @HiveField(3)
   telefono, // Servicio de teléfono
+
+  @HiveField(4)
   alquiler, // Alquiler de casa/local
+
+  @HiveField(5)
   banco, // Pagos de banco/préstamos
+
+  @HiveField(6)
   personal, // Gastos personales
+
+  @HiveField(7)
   negocio, // Gastos del negocio
+
+  @HiveField(8)
   otro, // Otros gastos
 }

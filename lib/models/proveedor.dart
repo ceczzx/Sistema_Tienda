@@ -1,13 +1,35 @@
+import 'package:hive/hive.dart';
+
+part 'proveedor.g.dart';
+
 /// Modelo para representar las deudas con proveedores
-class Proveedor {
+@HiveType(typeId: 2)
+class Proveedor extends HiveObject {
+  @HiveField(0)
   final String id;
+
+  @HiveField(1)
   final String nombre;
+
+  @HiveField(2)
   final double montoDeuda;
+
+  @HiveField(3)
   final DateTime fechaCompra;
+
+  @HiveField(4)
   final DateTime? fechaVencimiento;
+
+  @HiveField(5)
   final String? telefono;
+
+  @HiveField(6)
   final String? descripcionProducto;
+
+  @HiveField(7)
   final bool pagado;
+
+  @HiveField(8)
   final NivelUrgencia urgencia;
 
   Proveedor({
@@ -111,11 +133,26 @@ class Proveedor {
 }
 
 /// Niveles de urgencia para priorizar pagos
+@HiveType(typeId: 3)
 enum NivelUrgencia {
+  @HiveField(0)
   vencido, // Ya pasó la fecha de vencimiento
+
+  @HiveField(1)
   urgente, // 0-2 días restantes
+
+  @HiveField(2)
   alta, // 3-5 días restantes
+
+  @HiveField(3)
   media, // 6-10 días restantes
+
+  @HiveField(4)
   normal, // Más de 10 días
-  pagado, // Ya fue pagado
+
+  @HiveField(5)
+  pagado,
+
+  @HiveField(6)
+  proximo, // Ya fue pagado
 }

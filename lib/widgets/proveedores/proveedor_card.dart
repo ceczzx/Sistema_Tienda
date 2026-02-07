@@ -28,6 +28,8 @@ class ProveedorCard extends StatelessWidget {
         return Colors.green;
       case NivelUrgencia.pagado:
         return Colors.grey;
+      case NivelUrgencia.proximo:
+        throw UnimplementedError();
     }
   }
 
@@ -45,6 +47,8 @@ class ProveedorCard extends StatelessWidget {
         return 'Normal';
       case NivelUrgencia.pagado:
         return 'Pagado';
+      case NivelUrgencia.proximo:
+        throw UnimplementedError();
     }
   }
 
@@ -63,10 +67,11 @@ class ProveedorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      elevation: proveedor.urgenciaCalculada == NivelUrgencia.vencido ||
-              proveedor.urgenciaCalculada == NivelUrgencia.urgente
-          ? 6
-          : 2,
+      elevation:
+          proveedor.urgenciaCalculada == NivelUrgencia.vencido ||
+                  proveedor.urgenciaCalculada == NivelUrgencia.urgente
+              ? 6
+              : 2,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
@@ -74,10 +79,7 @@ class ProveedorCard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: _getUrgenciaColor(),
-              width: 2,
-            ),
+            border: Border.all(color: _getUrgenciaColor(), width: 2),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

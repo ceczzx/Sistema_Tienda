@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
-import 'dashboard_page.dart';
-import 'ingresos/ingresos_page.dart';
+import 'inicio_page.dart';
 import 'proveedores/proveedores_page.dart';
 import 'gastos/gastos_page.dart';
-import 'cierre_caja/cierre_caja_page.dart';
-import '../services/finanzas_service.dart';
 
 /// Pantalla principal con navegación entre secciones
 class HomePage extends StatefulWidget {
@@ -16,30 +13,14 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
-  final _finanzas = FinanzasService();
 
-  // Lista de pantallas
+  // Lista de pantallas (3 botones: Inicio, Proveedores, Gastos)
   late final List<Widget> _pages;
 
   @override
   void initState() {
     super.initState();
-    _cargarDatosDePrueba();
-    _pages = const [
-      DashboardPage(),
-      IngresosPage(),
-      ProveedoresPage(),
-      GastosPage(),
-      CierreCajaPage(),
-    ];
-  }
-
-  void _cargarDatosDePrueba() {
-    // Cargar datos de prueba en el servicio
-    _finanzas.ingresos.clear();
-    _finanzas.gastos.clear();
-    _finanzas.proveedores.clear();
-    // Los datos se cargarán directamente desde cada pantalla
+    _pages = const [InicioPage(), ProveedoresPage(), GastosPage()];
   }
 
   void _onItemTapped(int index) {
@@ -59,11 +40,7 @@ class _HomePageState extends State<HomePage> {
         selectedItemColor: Colors.indigo,
         unselectedItemColor: Colors.grey,
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.dashboard), label: 'Inicio'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.attach_money),
-            label: 'Ingresos',
-          ),
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Inicio'),
           BottomNavigationBarItem(
             icon: Icon(Icons.people),
             label: 'Proveedores',
@@ -72,7 +49,6 @@ class _HomePageState extends State<HomePage> {
             icon: Icon(Icons.receipt_long),
             label: 'Gastos',
           ),
-          BottomNavigationBarItem(icon: Icon(Icons.calculate), label: 'Cierre'),
         ],
       ),
     );

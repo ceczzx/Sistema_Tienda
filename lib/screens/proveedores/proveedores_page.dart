@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/proveedor.dart';
-import '../../services/finanzas_service.dart';
+import '../../services/proveedor_service.dart';
+import '../../repositories/proveedor_repository.dart';
 import '../../widgets/proveedores/agregar_proveedor_dialog.dart';
 import 'widgets/resumen_proveedores.dart';
 import 'widgets/filtros_proveedores.dart';
@@ -23,57 +24,82 @@ class ProveedoresPage extends StatefulWidget {
 }
 
 class _ProveedoresPageState extends State<ProveedoresPage> {
-  final _finanzas = FinanzasService();
+  final _proveedorService = ProveedorService.defaultInstance();
   String _filtroSeleccionado = 'todos';
 
-  // ========== GETTERS ==========
+  // ========== MÉTODOS PARA CARGAR DATOS ==========
 
-  List<Proveedor> get _proveedores => _finanzas.proveedores;
+  Future<List<Proveedor>> _cargarProveedores() async {
+    final proveedores = await _proveedorService.obtenerTodos();
 
-  List<Proveedor> get _proveedoresFiltrados {
+    // Aplicar filtro
+    List<Proveedor> proveedoresFiltrados;
     switch (_filtroSeleccionado) {
       case 'urgentes':
-        return _proveedores
+        proveedoresFiltrados =
+            proveedores
+                .where(
+                  (p) =>
+                      !p.pagado &&
+                      (p.urgenciaCalculada == NivelUrgencia.vencido ||
+                          p.urgenciaCalculada == NivelUrgencia.urgente),
+                )
+                .toList();
+        break;
+      case 'pendientes':
+        proveedoresFiltrados = proveedores.where((p) => !p.pagado).toList();
+        break;
+      case 'pagados':
+        proveedoresFiltrados = proveedores.where((p) => p.pagado).toList();
+        break;
+      default:
+        proveedoresFiltrados = proveedores;
+    }
+
+    // Ordenar por urgencia
+    proveedoresFiltrados.sort((a, b) {
+      if (a.pagado != b.pagado) return a.pagado ? 1 : -1;
+
+      final urgenciaOrden = {
+        NivelUrgencia.vencido: 0,
+        NivelUrgencia.urgente: 1,
+        NivelUrgencia.alta: 2,
+        NivelUrgencia.media: 3,
+        NivelUrgencia.normal: 4,
+        NivelUrgencia.proximo: 5,
+      };
+
+      final ordenA = urgenciaOrden[a.urgenciaCalculada] ?? 999;
+      final ordenB = urgenciaOrden[b.urgenciaCalculada] ?? 999;
+
+      if (ordenA != ordenB) return ordenA.compareTo(ordenB);
+
+      return b.fechaCompra.compareTo(a.fechaCompra);
+    });
+
+    return proveedoresFiltrados;
+  }
+
+  Future<ProveedoresResumen> _cargarResumen() async {
+    final proveedores = await _proveedorService.obtenerTodos();
+    final totalPendiente = proveedores
+        .where((p) => !p.pagado)
+        .fold(0.0, (sum, p) => sum + p.montoDeuda);
+    final cantidadUrgentes =
+        proveedores
             .where(
               (p) =>
                   !p.pagado &&
                   (p.urgenciaCalculada == NivelUrgencia.vencido ||
                       p.urgenciaCalculada == NivelUrgencia.urgente),
             )
-            .toList();
-      case 'pendientes':
-        return _proveedores.where((p) => !p.pagado).toList();
-      case 'pagados':
-        return _proveedores.where((p) => p.pagado).toList();
-      default:
-        return _proveedores;
-    }
-  }
+            .length;
 
-  List<Proveedor> get _proveedoresOrdenados {
-    final proveedores = _proveedoresFiltrados;
-    proveedores.sort((a, b) {
-      if (a.pagado != b.pagado) return a.pagado ? 1 : -1;
-      return a.urgenciaCalculada.index.compareTo(b.urgenciaCalculada.index);
-    });
-    return proveedores;
-  }
-
-  int get _cantidadUrgentes {
-    return _proveedores
-        .where(
-          (p) =>
-              !p.pagado &&
-              (p.urgenciaCalculada == NivelUrgencia.vencido ||
-                  p.urgenciaCalculada == NivelUrgencia.urgente),
-        )
-        .length;
-  }
-
-  double get _totalPendiente {
-    return _proveedores
-        .where((p) => !p.pagado)
-        .fold(0.0, (sum, p) => sum + p.montoDeuda);
+    return ProveedoresResumen(
+      totalPendiente: totalPendiente,
+      cantidadUrgentes: cantidadUrgentes,
+      totalProveedores: proveedores.length,
+    );
   }
 
   // ========== MÉTODOS DE NEGOCIO ==========
@@ -85,8 +111,11 @@ class _ProveedoresPageState extends State<ProveedoresPage> {
     );
 
     if (proveedor != null) {
+      // Agregar usando el repositorio
+      await ProveedorRepository().agregar(proveedor);
+
       setState(() {
-        _finanzas.proveedores.insert(0, proveedor);
+        // Forzar recarga
       });
 
       if (mounted) {
@@ -104,9 +133,12 @@ class _ProveedoresPageState extends State<ProveedoresPage> {
     final confirmado = await DialogoPagarProveedor.mostrar(context, proveedor);
 
     if (confirmado) {
+      // Actualizar usando el repositorio
+      final proveedorActualizado = proveedor.copyWith(pagado: true);
+      await ProveedorRepository().actualizar(proveedorActualizado);
+
       setState(() {
-        final index = _finanzas.proveedores.indexOf(proveedor);
-        _finanzas.proveedores[index] = proveedor.copyWith(pagado: true);
+        // Forzar recarga
       });
 
       if (mounted) {
@@ -130,42 +162,65 @@ class _ProveedoresPageState extends State<ProveedoresPage> {
         backgroundColor: Colors.purple,
         foregroundColor: Colors.white,
         actions: [
-          if (_cantidadUrgentes > 0)
-            Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.red,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.warning, size: 16),
-                      const SizedBox(width: 4),
-                      Text(
-                        '$_cantidadUrgentes Urgente${_cantidadUrgentes > 1 ? 's' : ''}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
+          FutureBuilder<ProveedoresResumen>(
+            future: _cargarResumen(),
+            builder: (context, snapshot) {
+              if (!snapshot.hasData || snapshot.data!.cantidadUrgentes == 0) {
+                return const SizedBox();
+              }
+
+              final cantidadUrgentes = snapshot.data!.cantidadUrgentes;
+
+              return Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.red,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.warning, size: 16),
+                        const SizedBox(width: 4),
+                        Text(
+                          '$cantidadUrgentes Urgente${cantidadUrgentes > 1 ? 's' : ''}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ),
+              );
+            },
+          ),
         ],
       ),
       body: Column(
         children: [
-          ResumenProveedores(
-            totalPendiente: _totalPendiente,
-            cantidadUrgentes: _cantidadUrgentes,
+          FutureBuilder<ProveedoresResumen>(
+            future: _cargarResumen(),
+            builder: (context, snapshot) {
+              if (!snapshot.hasData) {
+                return const Padding(
+                  padding: EdgeInsets.all(16.0),
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              }
+
+              final resumen = snapshot.data!;
+              return ResumenProveedores(
+                totalPendiente: resumen.totalPendiente,
+                cantidadUrgentes: resumen.cantidadUrgentes,
+              );
+            },
           ),
           const SizedBox(height: 12),
           FiltrosProveedores(
@@ -178,10 +233,25 @@ class _ProveedoresPageState extends State<ProveedoresPage> {
           ),
           const SizedBox(height: 8),
           Expanded(
-            child: ListaProveedores(
-              proveedores: _proveedoresOrdenados,
-              filtroActual: _filtroSeleccionado,
-              onPagar: _marcarComoPagado,
+            child: FutureBuilder<List<Proveedor>>(
+              future: _cargarProveedores(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                if (snapshot.hasError) {
+                  return Center(child: Text('Error: ${snapshot.error}'));
+                }
+
+                final proveedores = snapshot.data ?? [];
+
+                return ListaProveedores(
+                  proveedores: proveedores,
+                  filtroActual: _filtroSeleccionado,
+                  onPagar: _marcarComoPagado,
+                );
+              },
             ),
           ),
         ],
@@ -194,4 +264,16 @@ class _ProveedoresPageState extends State<ProveedoresPage> {
       ),
     );
   }
+}
+
+class ProveedoresResumen {
+  final double totalPendiente;
+  final int cantidadUrgentes;
+  final int totalProveedores;
+
+  ProveedoresResumen({
+    required this.totalPendiente,
+    required this.cantidadUrgentes,
+    required this.totalProveedores,
+  });
 }

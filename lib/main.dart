@@ -1,8 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'models/gasto.dart';
+import 'models/proveedor.dart';
+import 'repositories/gasto_repository.dart';
+import 'repositories/proveedor_repository.dart';
 import 'screens/home_page.dart';
 
-void main() {
+void main() async {
+  // Asegurar que los bindings de Flutter estén inicializados
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Inicializar Hive
+  await Hive.initFlutter();
+
+  // Registrar adaptadores de tipo generados por Hive
+  Hive.registerAdapter(GastoAdapter());
+  Hive.registerAdapter(CategoriaGastoAdapter());
+  Hive.registerAdapter(ProveedorAdapter());
+  Hive.registerAdapter(NivelUrgenciaAdapter());
+
+  // Inicializar repositorios (abrir cajas de Hive)
+  await GastoRepository().inicializar();
+  await ProveedorRepository().inicializar();
+
   runApp(const MiTiendaApp());
 }
 
@@ -15,7 +36,7 @@ class MiTiendaApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Sistema de Abarrotes',
       theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.indigo),
-      
+
       // Configuración de idioma español
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
@@ -27,7 +48,7 @@ class MiTiendaApp extends StatelessWidget {
         Locale('en', 'US'), // Inglés (por si acaso)
       ],
       locale: const Locale('es', 'ES'),
-      
+
       home: const HomePage(),
     );
   }
