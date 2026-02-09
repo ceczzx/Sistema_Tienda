@@ -8,7 +8,7 @@ part of 'proveedor.dart';
 
 class ProveedorAdapter extends TypeAdapter<Proveedor> {
   @override
-  final int typeId = 2;
+  final int typeId = 4;
 
   @override
   Proveedor read(BinaryReader reader) {

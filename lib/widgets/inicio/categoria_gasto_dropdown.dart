@@ -38,24 +38,22 @@ class CategoriaGastoDropdown extends StatelessWidget {
 
   String _getNombreCategoria(CategoriaGasto categoria) {
     switch (categoria) {
-      case CategoriaGasto.agua:
-        return 'Agua';
-      case CategoriaGasto.luz:
-        return 'Luz';
-      case CategoriaGasto.internet:
-        return 'Internet';
-      case CategoriaGasto.telefono:
-        return 'Teléfono';
-      case CategoriaGasto.alquiler:
-        return 'Alquiler';
-      case CategoriaGasto.banco:
-        return 'Banco';
-      case CategoriaGasto.personal:
-        return 'Personal';
+      case CategoriaGasto.sueldo:
+        return 'Sueldo';
       case CategoriaGasto.negocio:
         return 'Negocio';
-      case CategoriaGasto.otro:
-        return 'Otro';
+      case CategoriaGasto.otrosIngresos:
+        return 'Otros Ingresos';
+      case CategoriaGasto.gastos:
+        return 'Gastos';
+      case CategoriaGasto.inversion:
+        return 'Inversión';
+      case CategoriaGasto.deudas:
+        return 'Deudas';
+      case CategoriaGasto.servicios:
+        return 'Servicios';
+      case CategoriaGasto.ahorros:
+        return 'Ahorros';
     }
   }
 }

@@ -65,6 +65,8 @@ class ProveedorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final esInfoSolo = proveedor.montoDeuda == 0 && proveedor.pagado;
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       elevation:
@@ -79,7 +81,10 @@ class ProveedorCard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _getUrgenciaColor(), width: 2),
+            border: Border.all(
+              color: esInfoSolo ? Colors.purple.shade200 : _getUrgenciaColor(),
+              width: 2,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,6 +112,24 @@ class ProveedorCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
+                        if (proveedor.telefono != null)
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.phone,
+                                size: 14,
+                                color: Colors.grey.shade600,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                proveedor.telefono!,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+                            ],
+                          ),
                       ],
                     ),
                   ),
@@ -116,11 +139,11 @@ class ProveedorCard extends StatelessWidget {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: _getUrgenciaColor(),
+                      color: esInfoSolo ? Colors.purple : _getUrgenciaColor(),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      _getUrgenciaTexto(),
+                      esInfoSolo ? 'Registrado' : _getUrgenciaTexto(),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 12,
@@ -130,64 +153,66 @@ class ProveedorCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Deuda',
-                        style: TextStyle(
-                          fontSize: 12,
+              if (!esInfoSolo) ...[
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Deuda',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                        Text(
+                          'S/ ${proveedor.montoDeuda.toStringAsFixed(2)}',
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.red,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Icon(
+                          Icons.schedule,
+                          size: 16,
                           color: Colors.grey.shade600,
                         ),
-                      ),
-                      Text(
-                        'S/ ${proveedor.montoDeuda.toStringAsFixed(2)}',
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.red,
+                        Text(
+                          _getDiasRestantesTexto(),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: _getUrgenciaColor(),
+                          ),
                         ),
+                      ],
+                    ),
+                  ],
+                ),
+                if (!proveedor.pagado && onPagar != null) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: onPagar,
+                      icon: const Icon(Icons.check),
+                      label: const Text('Marcar como Pagado'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green,
+                        foregroundColor: Colors.white,
                       ),
-                    ],
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Icon(
-                        Icons.schedule,
-                        size: 16,
-                        color: Colors.grey.shade600,
-                      ),
-                      Text(
-                        _getDiasRestantesTexto(),
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: _getUrgenciaColor(),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              if (!proveedor.pagado && onPagar != null) ...[
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: onPagar,
-                    icon: const Icon(Icons.check),
-                    label: const Text('Marcar como Pagado'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      foregroundColor: Colors.white,
                     ),
                   ),
-                ),
+                ],
               ],
             ],
           ),

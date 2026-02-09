@@ -104,8 +104,9 @@ class GastoService {
 
   /// Verifica si un gasto es del negocio
   bool _esGastoNegocio(Gasto gasto) {
-    return gasto.categoria == CategoriaGasto.negocio ||
-        gasto.categoria == CategoriaGasto.alquiler;
+    // Negocio puede ser ingreso o egreso, servicios puede incluir alquiler
+    return gasto.categoria == CategoriaGasto.negocio &&
+        gasto.tipo == TipoMovimiento.egreso;
   }
 
   /// Calcula el total de gastos por categoría

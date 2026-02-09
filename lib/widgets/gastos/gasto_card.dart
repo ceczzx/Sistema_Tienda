@@ -16,70 +16,64 @@ class GastoCard extends StatelessWidget {
 
   IconData _getCategoriaIcon() {
     switch (gasto.categoria) {
-      case CategoriaGasto.agua:
-        return Icons.water_drop;
-      case CategoriaGasto.luz:
-        return Icons.lightbulb;
-      case CategoriaGasto.internet:
-        return Icons.wifi;
-      case CategoriaGasto.telefono:
-        return Icons.phone;
-      case CategoriaGasto.alquiler:
-        return Icons.home;
-      case CategoriaGasto.banco:
-        return Icons.account_balance;
-      case CategoriaGasto.personal:
-        return Icons.person;
+      case CategoriaGasto.sueldo:
+        return Icons.attach_money;
       case CategoriaGasto.negocio:
         return Icons.store;
-      case CategoriaGasto.otro:
-        return Icons.more_horiz;
+      case CategoriaGasto.otrosIngresos:
+        return Icons.monetization_on;
+      case CategoriaGasto.gastos:
+        return Icons.shopping_cart;
+      case CategoriaGasto.inversion:
+        return Icons.trending_up;
+      case CategoriaGasto.deudas:
+        return Icons.account_balance;
+      case CategoriaGasto.servicios:
+        return Icons.home_repair_service;
+      case CategoriaGasto.ahorros:
+        return Icons.savings;
     }
   }
 
   Color _getCategoriaColor() {
     switch (gasto.categoria) {
-      case CategoriaGasto.agua:
-        return Colors.blue;
-      case CategoriaGasto.luz:
-        return Colors.amber;
-      case CategoriaGasto.internet:
-        return Colors.purple;
-      case CategoriaGasto.telefono:
+      case CategoriaGasto.sueldo:
         return Colors.green;
-      case CategoriaGasto.alquiler:
-        return Colors.brown;
-      case CategoriaGasto.banco:
-        return Colors.indigo;
-      case CategoriaGasto.personal:
-        return Colors.pink;
       case CategoriaGasto.negocio:
         return Colors.teal;
-      case CategoriaGasto.otro:
-        return Colors.grey;
+      case CategoriaGasto.otrosIngresos:
+        return Colors.lightGreen;
+      case CategoriaGasto.gastos:
+        return Colors.orange;
+      case CategoriaGasto.inversion:
+        return Colors.purple;
+      case CategoriaGasto.deudas:
+        return Colors.red;
+      case CategoriaGasto.servicios:
+        return Colors.blue;
+      case CategoriaGasto.ahorros:
+        return Colors.indigo;
     }
   }
 
   String _getCategoriaNombre() {
     switch (gasto.categoria) {
-      case CategoriaGasto.agua:
-        return 'Agua';
-      case CategoriaGasto.luz:
-        return 'Luz';
-      case CategoriaGasto.internet:
-        return 'Internet';
-      case CategoriaGasto.telefono:
-        return 'Teléfono';
-      case CategoriaGasto.alquiler:
-        return 'Alquiler';
-      case CategoriaGasto.banco:
-        return 'Banco';
-      case CategoriaGasto.personal:
-        return 'Personal';
+      case CategoriaGasto.sueldo:
+        return 'Sueldo';
       case CategoriaGasto.negocio:
         return 'Negocio';
-      case CategoriaGasto.otro:
-        return 'Otro';
+      case CategoriaGasto.otrosIngresos:
+        return 'Otros Ingresos';
+      case CategoriaGasto.gastos:
+        return 'Gastos';
+      case CategoriaGasto.inversion:
+        return 'Inversión';
+      case CategoriaGasto.deudas:
+        return 'Deudas';
+      case CategoriaGasto.servicios:
+        return 'Servicios';
+      case CategoriaGasto.ahorros:
+        return 'Ahorros';
     }
   }
 

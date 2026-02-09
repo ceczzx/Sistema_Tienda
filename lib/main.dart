@@ -16,9 +16,23 @@ void main() async {
 
   // Registrar adaptadores de tipo generados por Hive
   Hive.registerAdapter(GastoAdapter());
+  Hive.registerAdapter(TipoMovimientoAdapter());
   Hive.registerAdapter(CategoriaGastoAdapter());
   Hive.registerAdapter(ProveedorAdapter());
   Hive.registerAdapter(NivelUrgenciaAdapter());
+
+  // Limpiar TODA la base de datos Hive para evitar conflictos con el nuevo esquema
+  // NOTA: Esto borrará TODOS los datos. Comentar después de la primera ejecución exitosa.
+  // DESCOMENTA ESTAS LÍNEAS SOLO SI NECESITAS REINICIAR LA BASE DE DATOS
+  /*
+  try {
+    await Hive.deleteBoxFromDisk('gastos');
+    await Hive.deleteBoxFromDisk('proveedores');
+    print('Base de datos Hive limpiada exitosamente');
+  } catch (e) {
+    print('Error limpiando Hive: $e');
+  }
+  */
 
   // Inicializar repositorios (abrir cajas de Hive)
   await GastoRepository().inicializar();

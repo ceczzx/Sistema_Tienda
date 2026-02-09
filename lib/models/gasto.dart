@@ -2,7 +2,7 @@ import 'package:hive/hive.dart';
 
 part 'gasto.g.dart';
 
-/// Modelo para representar los gastos (personales o del negocio)
+/// Modelo para representar movimientos financieros (ingresos y egresos)
 @HiveType(typeId: 0)
 class Gasto extends HiveObject {
   @HiveField(0)
@@ -26,14 +26,22 @@ class Gasto extends HiveObject {
   @HiveField(6)
   final DateTime? fechaVencimiento;
 
+  @HiveField(7)
+  final TipoMovimiento tipo;
+
+  @HiveField(8)
+  final double? presupuesto;
+
   Gasto({
     required this.id,
     required this.monto,
     required this.fecha,
     required this.descripcion,
     required this.categoria,
+    required this.tipo,
     this.pagado = false,
     this.fechaVencimiento,
+    this.presupuesto,
   });
 
   /// Verifica si el gasto está vencido
@@ -56,8 +64,10 @@ class Gasto extends HiveObject {
     DateTime? fecha,
     String? descripcion,
     CategoriaGasto? categoria,
+    TipoMovimiento? tipo,
     bool? pagado,
     DateTime? fechaVencimiento,
+    double? presupuesto,
   }) {
     return Gasto(
       id: id ?? this.id,
@@ -65,8 +75,10 @@ class Gasto extends HiveObject {
       fecha: fecha ?? this.fecha,
       descripcion: descripcion ?? this.descripcion,
       categoria: categoria ?? this.categoria,
+      tipo: tipo ?? this.tipo,
       pagado: pagado ?? this.pagado,
       fechaVencimiento: fechaVencimiento ?? this.fechaVencimiento,
+      presupuesto: presupuesto ?? this.presupuesto,
     );
   }
 
@@ -78,8 +90,10 @@ class Gasto extends HiveObject {
       'fecha': fecha.toIso8601String(),
       'descripcion': descripcion,
       'categoria': categoria.name,
+      'tipo': tipo.name,
       'pagado': pagado,
       'fechaVencimiento': fechaVencimiento?.toIso8601String(),
+      'presupuesto': presupuesto,
     };
   }
 
@@ -92,44 +106,60 @@ class Gasto extends HiveObject {
       descripcion: map['descripcion'] as String,
       categoria: CategoriaGasto.values.firstWhere(
         (e) => e.name == map['categoria'],
-        orElse: () => CategoriaGasto.otro,
+        orElse: () => CategoriaGasto.gastos,
+      ),
+      tipo: TipoMovimiento.values.firstWhere(
+        (e) => e.name == map['tipo'],
+        orElse: () => TipoMovimiento.egreso,
       ),
       pagado: map['pagado'] as bool? ?? false,
       fechaVencimiento:
           map['fechaVencimiento'] != null
               ? DateTime.parse(map['fechaVencimiento'] as String)
               : null,
+      presupuesto: map['presupuesto'] != null
+          ? (map['presupuesto'] as num).toDouble()
+          : null,
     );
   }
 }
 
-/// Categorías de gastos
+/// Tipo de movimiento financiero
 @HiveType(typeId: 1)
-enum CategoriaGasto {
+enum TipoMovimiento {
   @HiveField(0)
-  agua, // Servicio de agua
+  ingreso, // Dinero que entra
 
   @HiveField(1)
-  luz, // Servicio de luz
+  egreso, // Dinero que sale
+}
+
+/// Categorías de movimientos financieros
+@HiveType(typeId: 2)
+enum CategoriaGasto {
+  // Categorías para INGRESOS
+  @HiveField(0)
+  sueldo, // Sueldo mensual
+
+  @HiveField(1)
+  negocio, // Ingresos del negocio
 
   @HiveField(2)
-  internet, // Servicio de internet
+  otrosIngresos, // Otros ingresos
 
+  // Categorías para EGRESOS
   @HiveField(3)
-  telefono, // Servicio de teléfono
+  gastos, // Gastos generales
 
   @HiveField(4)
-  alquiler, // Alquiler de casa/local
+  inversion, // Inversiones
 
   @HiveField(5)
-  banco, // Pagos de banco/préstamos
+  deudas, // Pago de deudas
 
   @HiveField(6)
-  personal, // Gastos personales
+  servicios, // Servicios (agua, luz, internet, etc.)
 
   @HiveField(7)
-  negocio, // Gastos del negocio
-
-  @HiveField(8)
-  otro, // Otros gastos
+  ahorros, // Ahorros
 }

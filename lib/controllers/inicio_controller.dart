@@ -25,22 +25,28 @@ class InicioController extends ChangeNotifier {
   }
 
   // Estado del formulario
-  String _tipoGasto = 'personal';
-  CategoriaGasto _categoriaSeleccionada = CategoriaGasto.personal;
+  TipoMovimiento _tipoMovimiento = TipoMovimiento.egreso;
+  CategoriaGasto _categoriaSeleccionada = CategoriaGasto.gastos;
   DateTime? _fechaVencimiento;
   String _tipoPago = 'momento';
 
   // Getters
-  String get tipoGasto => _tipoGasto;
+  TipoMovimiento get tipoMovimiento => _tipoMovimiento;
   CategoriaGasto get categoriaSeleccionada => _categoriaSeleccionada;
   DateTime? get fechaVencimiento => _fechaVencimiento;
   String get tipoPago => _tipoPago;
   bool get esPagoPendiente => _tipoPago == 'pendiente';
-  bool get esGastoPersonal => _tipoGasto == 'personal';
+  bool get esEgreso => _tipoMovimiento == TipoMovimiento.egreso;
 
   // Setters con notificación
-  void setTipoGasto(String tipo) {
-    _tipoGasto = tipo;
+  void setTipoMovimiento(TipoMovimiento tipo) {
+    _tipoMovimiento = tipo;
+    // Actualizar categoría según el tipo
+    if (tipo == TipoMovimiento.ingreso) {
+      _categoriaSeleccionada = CategoriaGasto.sueldo;
+    } else {
+      _categoriaSeleccionada = CategoriaGasto.gastos;
+    }
     notifyListeners();
   }
 
@@ -79,6 +85,7 @@ class InicioController extends ChangeNotifier {
   Future<void> guardarGastoPersonal({
     required double monto,
     required String descripcion,
+    double? presupuesto,
   }) async {
     final gasto = Gasto(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -89,15 +96,17 @@ class InicioController extends ChangeNotifier {
               ? 'Gasto ${_categoriaSeleccionada.name}'
               : descripcion,
       categoria: _categoriaSeleccionada,
+      tipo: _tipoMovimiento,
       pagado: _tipoPago == 'momento',
       fechaVencimiento: _tipoPago == 'momento' ? null : _fechaVencimiento,
+      presupuesto: presupuesto,
     );
 
     await _gastoRepository.agregar(gasto);
     notifyListeners();
   }
 
-  /// Guarda un gasto de proveedor
+  /// Guarda un gasto de proveedor (como una deuda)
   Future<void> guardarGastoProveedor({
     required double monto,
     required String nombreProveedor,
@@ -123,8 +132,8 @@ class InicioController extends ChangeNotifier {
   void resetFormulario() {
     _fechaVencimiento = null;
     _tipoPago = 'momento';
-    _tipoGasto = 'personal';
-    _categoriaSeleccionada = CategoriaGasto.personal;
+    _tipoMovimiento = TipoMovimiento.egreso;
+    _categoriaSeleccionada = CategoriaGasto.gastos;
     notifyListeners();
   }
 
@@ -132,14 +141,31 @@ class InicioController extends ChangeNotifier {
   String getMensajeExito() {
     final pagadoAlMomento = _tipoPago == 'momento';
 
-    if (_tipoGasto == 'personal') {
+    if (_tipoMovimiento == TipoMovimiento.ingreso) {
+      return 'Ingreso registrado exitosamente';
+    } else {
       return pagadoAlMomento
           ? 'Gasto pagado y registrado'
           : 'Gasto pendiente registrado';
+    }
+  }
+
+  /// Obtiene las categorías disponibles según el tipo de movimiento
+  List<CategoriaGasto> obtenerCategoriasDisponibles() {
+    if (_tipoMovimiento == TipoMovimiento.ingreso) {
+      return [
+        CategoriaGasto.sueldo,
+        CategoriaGasto.negocio,
+        CategoriaGasto.otrosIngresos,
+      ];
     } else {
-      return pagadoAlMomento
-          ? 'Deuda pagada y registrada'
-          : 'Deuda pendiente registrada';
+      return [
+        CategoriaGasto.gastos,
+        CategoriaGasto.inversion,
+        CategoriaGasto.deudas,
+        CategoriaGasto.servicios,
+        CategoriaGasto.ahorros,
+      ];
     }
   }
 }

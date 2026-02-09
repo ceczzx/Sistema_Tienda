@@ -3,7 +3,7 @@ import 'package:hive/hive.dart';
 part 'proveedor.g.dart';
 
 /// Modelo para representar las deudas con proveedores
-@HiveType(typeId: 2)
+@HiveType(typeId: 4)
 class Proveedor extends HiveObject {
   @HiveField(0)
   final String id;

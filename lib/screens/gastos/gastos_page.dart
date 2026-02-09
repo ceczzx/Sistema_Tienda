@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../models/gasto.dart';
 import '../../services/gasto_service.dart';
-import '../../services/export_service.dart';
 import '../../repositories/gasto_repository.dart';
-import '../../widgets/dialogo_seleccionar_fechas_exportacion.dart';
+import '../../widgets/gastos/agregar_gasto_dialog.dart';
 import 'widgets/dialogo_pagar_gasto.dart';
 
 /// Pantalla para visualizar el listado de gastos registrados
@@ -16,7 +15,6 @@ class GastosPage extends StatefulWidget {
 
 class _GastosPageState extends State<GastosPage> {
   final _gastoService = GastoService.defaultInstance();
-  final _exportService = ExportService.defaultInstance();
   String _filtroSeleccionado = 'todos'; // todos, vencidos, pendientes, pagados
 
   Future<List<Gasto>> _cargarGastos() async {
@@ -34,6 +32,14 @@ class _GastosPageState extends State<GastosPage> {
         break;
       case 'pagados':
         gastosFiltrados = gastos.where((g) => g.pagado).toList();
+        break;
+      case 'ingresos':
+        gastosFiltrados =
+            gastos.where((g) => g.tipo == TipoMovimiento.ingreso).toList();
+        break;
+      case 'egresos':
+        gastosFiltrados =
+            gastos.where((g) => g.tipo == TipoMovimiento.egreso).toList();
         break;
       default:
         gastosFiltrados = gastos;
@@ -80,103 +86,41 @@ class _GastosPageState extends State<GastosPage> {
 
   String _getNombreCategoria(CategoriaGasto categoria) {
     switch (categoria) {
-      case CategoriaGasto.agua:
-        return 'Agua';
-      case CategoriaGasto.luz:
-        return 'Luz';
-      case CategoriaGasto.internet:
-        return 'Internet';
-      case CategoriaGasto.telefono:
-        return 'Teléfono';
-      case CategoriaGasto.alquiler:
-        return 'Alquiler';
-      case CategoriaGasto.banco:
-        return 'Banco';
-      case CategoriaGasto.personal:
-        return 'Personal';
+      case CategoriaGasto.sueldo:
+        return 'Sueldo';
       case CategoriaGasto.negocio:
         return 'Negocio';
-      case CategoriaGasto.otro:
-        return 'Otro';
+      case CategoriaGasto.otrosIngresos:
+        return 'Otros Ingresos';
+      case CategoriaGasto.gastos:
+        return 'Gastos';
+      case CategoriaGasto.inversion:
+        return 'Inversión';
+      case CategoriaGasto.deudas:
+        return 'Deudas';
+      case CategoriaGasto.servicios:
+        return 'Servicios';
+      case CategoriaGasto.ahorros:
+        return 'Ahorros';
     }
   }
 
-  Future<void> _exportarDatos() async {
-    // Mostrar diálogo para seleccionar rango de fechas
-    final rango = await DialogoSeleccionarFechasExportacion.mostrar(context);
+  void _agregarGasto() async {
+    final gasto = await showDialog<Gasto>(
+      context: context,
+      builder: (context) => const AgregarGastoDialog(),
+    );
 
-    if (rango == null) return; // Usuario canceló
+    if (gasto != null) {
+      await GastoRepository().agregar(gasto);
 
-    try {
-      // Mostrar indicador de carga
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => const Center(child: CircularProgressIndicator()),
-      );
+      setState(() {});
 
-      // Exportar datos con el rango seleccionado
-      final mensaje = await _exportService.exportarParaExcel(
-        fechaDesde: rango.fechaDesde,
-        fechaHasta: rango.fechaHasta,
-      );
-
-      // Cerrar indicador de carga
-      if (mounted) {
-        Navigator.pop(context);
-      }
-
-      // Mostrar mensaje de éxito
-      if (mounted) {
-        showDialog(
-          context: context,
-          builder:
-              (context) => AlertDialog(
-                title: const Row(
-                  children: [
-                    Icon(Icons.check_circle, color: Colors.green),
-                    SizedBox(width: 8),
-                    Text('Exportación Exitosa'),
-                  ],
-                ),
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      mensaje,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      '💡 El archivo CSV se ha descargado. Puedes abrirlo con Excel o cualquier programa de hojas de cálculo.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                  ],
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cerrar'),
-                  ),
-                ],
-              ),
-        );
-      }
-    } catch (e) {
-      // Cerrar indicador de carga si está abierto
-      if (mounted) Navigator.pop(context);
-
-      // Mostrar mensaje de error
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error al exportar: $e'),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 3),
+          const SnackBar(
+            content: Text('Gasto agregado correctamente'),
+            backgroundColor: Colors.green,
           ),
         );
       }
@@ -191,12 +135,6 @@ class _GastosPageState extends State<GastosPage> {
         backgroundColor: Colors.orange,
         foregroundColor: Colors.white,
         actions: [
-          // Botón de exportar
-          IconButton(
-            icon: const Icon(Icons.download),
-            tooltip: 'Exportar a CSV',
-            onPressed: _exportarDatos,
-          ),
           FutureBuilder<int>(
             future: _contarVencidos(),
             builder: (context, snapshot) {
@@ -307,6 +245,10 @@ class _GastosPageState extends State<GastosPage> {
                 children: [
                   _buildFiltroChip('Todos', 'todos'),
                   const SizedBox(width: 8),
+                  _buildFiltroChip('Ingresos', 'ingresos'),
+                  const SizedBox(width: 8),
+                  _buildFiltroChip('Egresos', 'egresos'),
+                  const SizedBox(width: 8),
                   _buildFiltroChip('Vencidos', 'vencidos'),
                   const SizedBox(width: 8),
                   _buildFiltroChip('Pendientes', 'pendientes'),
@@ -368,6 +310,12 @@ class _GastosPageState extends State<GastosPage> {
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _agregarGasto,
+        backgroundColor: Colors.orange,
+        icon: const Icon(Icons.add),
+        label: const Text('Agregar Gasto'),
+      ),
     );
   }
 
@@ -406,65 +354,82 @@ class _GastosPageState extends State<GastosPage> {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
       elevation: 2,
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor:
-              gasto.pagado
-                  ? Colors.green
-                  : gasto.estaVencido
-                  ? Colors.red
-                  : Colors.orange,
-          child: Icon(
-            gasto.pagado
-                ? Icons.check
-                : gasto.estaVencido
-                ? Icons.warning
-                : Icons.receipt,
-            color: Colors.white,
-          ),
-        ),
-        title: Text(
-          gasto.descripcion,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            decoration: gasto.pagado ? TextDecoration.lineThrough : null,
-          ),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
           children: [
-            Text(_getNombreCategoria(gasto.categoria)),
-            Text(
-              '${gasto.fecha.day}/${gasto.fecha.month}/${gasto.fecha.year}',
-              style: const TextStyle(fontSize: 12),
+            CircleAvatar(
+              backgroundColor:
+                  gasto.pagado
+                      ? Colors.green
+                      : gasto.estaVencido
+                      ? Colors.red
+                      : Colors.orange,
+              child: Icon(
+                gasto.pagado
+                    ? Icons.check
+                    : gasto.estaVencido
+                    ? Icons.warning
+                    : Icons.receipt,
+                color: Colors.white,
+              ),
             ),
-            if (gasto.fechaVencimiento != null)
-              Text(
-                'Vence: ${gasto.fechaVencimiento!.day}/${gasto.fechaVencimiento!.month}/${gasto.fechaVencimiento!.year}',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: gasto.estaVencido ? Colors.red : Colors.grey,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    gasto.descripcion,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      decoration:
+                          gasto.pagado ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                  Text(
+                    _getNombreCategoria(gasto.categoria),
+                    style: const TextStyle(fontSize: 13, color: Colors.grey),
+                  ),
+                  Text(
+                    '${gasto.fecha.day}/${gasto.fecha.month}/${gasto.fecha.year}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  if (gasto.fechaVencimiento != null)
+                    Text(
+                      'Vence: ${gasto.fechaVencimiento!.day}/${gasto.fechaVencimiento!.month}/${gasto.fechaVencimiento!.year}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: gasto.estaVencido ? Colors.red : Colors.grey,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  'S/ ${gasto.monto.toStringAsFixed(2)}',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.orange,
+                  ),
                 ),
-              ),
-          ],
-        ),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(
-              'S/ ${gasto.monto.toStringAsFixed(2)}',
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Colors.orange,
-              ),
+                if (!gasto.pagado)
+                  TextButton(
+                    onPressed: () => _marcarComoPagado(gasto),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text('Pagar', style: TextStyle(fontSize: 13)),
+                  ),
+              ],
             ),
-            if (!gasto.pagado)
-              TextButton(
-                onPressed: () => _marcarComoPagado(gasto),
-                child: const Text('Pagar'),
-              ),
           ],
         ),
       ),

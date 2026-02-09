@@ -14,13 +14,16 @@ class _AgregarGastoDialogState extends State<AgregarGastoDialog> {
   final _formKey = GlobalKey<FormState>();
   final _descripcionController = TextEditingController();
   final _montoController = TextEditingController();
-  CategoriaGasto _categoriaSeleccionada = CategoriaGasto.otro;
+  final _presupuestoController = TextEditingController();
+  TipoMovimiento _tipoSeleccionado = TipoMovimiento.egreso;
+  CategoriaGasto _categoriaSeleccionada = CategoriaGasto.gastos;
   DateTime? _fechaVencimiento;
 
   @override
   void dispose() {
     _descripcionController.dispose();
     _montoController.dispose();
+    _presupuestoController.dispose();
     super.dispose();
   }
 
@@ -41,24 +44,40 @@ class _AgregarGastoDialogState extends State<AgregarGastoDialog> {
 
   String _getCategoriaNombre(CategoriaGasto categoria) {
     switch (categoria) {
-      case CategoriaGasto.agua:
-        return 'Agua';
-      case CategoriaGasto.luz:
-        return 'Luz';
-      case CategoriaGasto.internet:
-        return 'Internet';
-      case CategoriaGasto.telefono:
-        return 'Teléfono';
-      case CategoriaGasto.alquiler:
-        return 'Alquiler';
-      case CategoriaGasto.banco:
-        return 'Banco';
-      case CategoriaGasto.personal:
-        return 'Personal';
+      case CategoriaGasto.sueldo:
+        return 'Sueldo';
       case CategoriaGasto.negocio:
         return 'Negocio';
-      case CategoriaGasto.otro:
-        return 'Otro';
+      case CategoriaGasto.otrosIngresos:
+        return 'Otros';
+      case CategoriaGasto.gastos:
+        return 'Gastos';
+      case CategoriaGasto.inversion:
+        return 'Inversión';
+      case CategoriaGasto.deudas:
+        return 'Deudas';
+      case CategoriaGasto.servicios:
+        return 'Servicios';
+      case CategoriaGasto.ahorros:
+        return 'Ahorros';
+    }
+  }
+
+  List<CategoriaGasto> _obtenerCategoriasPorTipo() {
+    if (_tipoSeleccionado == TipoMovimiento.ingreso) {
+      return [
+        CategoriaGasto.sueldo,
+        CategoriaGasto.negocio,
+        CategoriaGasto.otrosIngresos,
+      ];
+    } else {
+      return [
+        CategoriaGasto.gastos,
+        CategoriaGasto.inversion,
+        CategoriaGasto.deudas,
+        CategoriaGasto.servicios,
+        CategoriaGasto.ahorros,
+      ];
     }
   }
 
@@ -70,7 +89,12 @@ class _AgregarGastoDialogState extends State<AgregarGastoDialog> {
         fecha: DateTime.now(),
         descripcion: _descripcionController.text,
         categoria: _categoriaSeleccionada,
+        tipo: _tipoSeleccionado,
         fechaVencimiento: _fechaVencimiento,
+        presupuesto:
+            _presupuestoController.text.isNotEmpty
+                ? double.parse(_presupuestoController.text)
+                : null,
       );
       Navigator.of(context).pop(gasto);
     }
@@ -79,20 +103,87 @@ class _AgregarGastoDialogState extends State<AgregarGastoDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Agregar Gasto'),
+      title: const Text('Agregar Movimiento'),
       content: Form(
         key: _formKey,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              // Selector de Tipo (Ingreso/Egreso)
+              DropdownButtonFormField<TipoMovimiento>(
+                value: _tipoSeleccionado,
+                decoration: const InputDecoration(
+                  labelText: 'Tipo *',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.swap_vert),
+                ),
+                items: const [
+                  DropdownMenuItem(
+                    value: TipoMovimiento.ingreso,
+                    child: Row(
+                      children: [
+                        Icon(Icons.arrow_upward, color: Colors.green),
+                        SizedBox(width: 8),
+                        Text('Ingreso'),
+                      ],
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: TipoMovimiento.egreso,
+                    child: Row(
+                      children: [
+                        Icon(Icons.arrow_downward, color: Colors.red),
+                        SizedBox(width: 8),
+                        Text('Egreso'),
+                      ],
+                    ),
+                  ),
+                ],
+                onChanged: (value) {
+                  setState(() {
+                    _tipoSeleccionado = value!;
+                    // Cambiar categoría por defecto según el tipo
+                    _categoriaSeleccionada =
+                        _tipoSeleccionado == TipoMovimiento.ingreso
+                            ? CategoriaGasto.sueldo
+                            : CategoriaGasto.gastos;
+                  });
+                },
+              ),
+              const SizedBox(height: 16),
+              // Selector de Categoría (dinámico según tipo)
+              DropdownButtonFormField<CategoriaGasto>(
+                value: _categoriaSeleccionada,
+                decoration: const InputDecoration(
+                  labelText: 'Categoría *',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.category),
+                ),
+                items:
+                    _obtenerCategoriasPorTipo().map((categoria) {
+                      return DropdownMenuItem(
+                        value: categoria,
+                        child: Text(_getCategoriaNombre(categoria)),
+                      );
+                    }).toList(),
+                onChanged: (value) {
+                  setState(() {
+                    _categoriaSeleccionada = value!;
+                  });
+                },
+              ),
+              const SizedBox(height: 16),
+              // Concepto (Descripción)
               TextFormField(
                 controller: _descripcionController,
                 decoration: const InputDecoration(
-                  labelText: 'Descripción *',
+                  labelText: 'Concepto *',
+                  hintText: 'Descripción del movimiento',
                   border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.description),
                 ),
+                maxLines: 2,
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Ingrese una descripción';
@@ -101,21 +192,54 @@ class _AgregarGastoDialogState extends State<AgregarGastoDialog> {
                 },
               ),
               const SizedBox(height: 16),
+              // Presupuesto (opcional)
+              TextFormField(
+                controller: _presupuestoController,
+                decoration: const InputDecoration(
+                  labelText: 'Presupuesto (opcional)',
+                  hintText: 'Dinero estimado',
+                  prefixText: 'S/ ',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.receipt),
+                ),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
+                ],
+                validator: (value) {
+                  if (value != null && value.isNotEmpty) {
+                    if (double.tryParse(value) == null) {
+                      return 'Ingrese un monto válido';
+                    }
+                    if (double.parse(value) <= 0) {
+                      return 'El presupuesto debe ser mayor a 0';
+                    }
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              // Monto Real
               TextFormField(
                 controller: _montoController,
                 decoration: const InputDecoration(
-                  labelText: 'Monto *',
+                  labelText: 'Monto Real *',
+                  hintText: 'Dinero real usado',
                   prefixText: 'S/ ',
                   border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.attach_money),
                 ),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
                 ],
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Ingrese el monto';
+                    return 'Ingrese el monto real';
                   }
                   if (double.tryParse(value) == null) {
                     return 'Ingrese un monto válido';
@@ -127,41 +251,23 @@ class _AgregarGastoDialogState extends State<AgregarGastoDialog> {
                 },
               ),
               const SizedBox(height: 16),
-              DropdownButtonFormField<CategoriaGasto>(
-                value: _categoriaSeleccionada,
-                decoration: const InputDecoration(
-                  labelText: 'Categoría *',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.category),
-                ),
-                items: CategoriaGasto.values.map((categoria) {
-                  return DropdownMenuItem(
-                    value: categoria,
-                    child: Text(_getCategoriaNombre(categoria)),
-                  );
-                }).toList(),
-                onChanged: (value) {
-                  setState(() {
-                    _categoriaSeleccionada = value!;
-                  });
-                },
-              ),
-              const SizedBox(height: 16),
-              InkWell(
-                onTap: _seleccionarFecha,
-                child: InputDecorator(
-                  decoration: const InputDecoration(
-                    labelText: 'Fecha de Vencimiento',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.calendar_today),
-                  ),
-                  child: Text(
-                    _fechaVencimiento == null
-                        ? 'Seleccionar fecha (opcional)'
-                        : '${_fechaVencimiento!.day}/${_fechaVencimiento!.month}/${_fechaVencimiento!.year}',
+              // Fecha de Vencimiento (solo para egresos)
+              if (_tipoSeleccionado == TipoMovimiento.egreso)
+                InkWell(
+                  onTap: _seleccionarFecha,
+                  child: InputDecorator(
+                    decoration: const InputDecoration(
+                      labelText: 'Fecha de Vencimiento',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.calendar_today),
+                    ),
+                    child: Text(
+                      _fechaVencimiento == null
+                          ? 'Seleccionar fecha (opcional)'
+                          : '${_fechaVencimiento!.day}/${_fechaVencimiento!.month}/${_fechaVencimiento!.year}',
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ),
@@ -171,10 +277,7 @@ class _AgregarGastoDialogState extends State<AgregarGastoDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancelar'),
         ),
-        ElevatedButton(
-          onPressed: _guardar,
-          child: const Text('Guardar'),
-        ),
+        ElevatedButton(onPressed: _guardar, child: const Text('Guardar')),
       ],
     );
   }

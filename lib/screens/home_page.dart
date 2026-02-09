@@ -14,25 +14,29 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
 
-  // Lista de pantallas (3 botones: Inicio, Proveedores, Gastos)
-  late final List<Widget> _pages;
-
-  @override
-  void initState() {
-    super.initState();
-    _pages = const [InicioPage(), ProveedoresPage(), GastosPage()];
-  }
-
   void _onItemTapped(int index) {
     setState(() {
       _selectedIndex = index;
     });
   }
 
+  Widget _buildPage() {
+    switch (_selectedIndex) {
+      case 0:
+        return const InicioPage();
+      case 1:
+        return const ProveedoresPage();
+      case 2:
+        return const GastosPage();
+      default:
+        return const InicioPage();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _pages[_selectedIndex],
+      body: _buildPage(),
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         currentIndex: _selectedIndex,
